@@ -1,0 +1,6 @@
+# Installed by `npm ci` in scripts/
+scripts/node_modules/
+
+# The design catalog is third-party, and part of it may not be redistributed.
+# Built on each machine by `node scripts/mk.mjs designs <zip>` (see README).
+designs/

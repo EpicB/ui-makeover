@@ -1,0 +1,11 @@
+{
+  "name": "ui-makeover-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Scripts for the ui-makeover skill. Entry point: mk.mjs",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "playwright-core": "1.60.0",
+    "typescript": "5.9.3"
+  }
+}
