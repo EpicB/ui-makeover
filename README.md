@@ -1,5 +1,7 @@
 # ui-makeover
 
+![Illustration: an orders page in an old grey style on the left, and the same page in a new design on the right. A line runs from each link, field and button of the old page to a tick beside the same control on the new page.](assets/ui-makeover.png)
+
 A [Claude Code](https://claude.com/claude-code) skill that gives a web app a new visual design, page by page, on
 its own git branch, and checks after every page that nothing a user could do before has been lost.
 
@@ -200,6 +202,7 @@ other non-Latin type), and a note of what it was adapted from.
 | `scripts/mk.mjs` | The one command everything goes through: state, git, checks |
 | `scripts/browser.mjs` | Login, capture, compare, report |
 | `scripts/wiring.mjs` | The code check for Angular templates and JSX / TSX |
+| `assets/` | The picture at the top of this page (an illustration, not a screenshot of a run) and the HTML it is rendered from |
 
 Everything goes through one script on purpose: one permission rule covers a whole run, and the git rules are
 enforced by code, not by an agent's good intentions.

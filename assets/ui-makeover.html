@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ui-makeover</title>
+<!--
+  Source of ui-makeover.png, the picture at the top of the README (1280 x 640, rendered at twice that size).
+  It is an illustration: both pages are made up for the picture.
+
+  To render it again, with any Chromium:
+    chromium --headless --hide-scrollbars --window-size=1280,640 --force-device-scale-factor=2 \
+      --screenshot=ui-makeover.png ui-makeover.html
+
+  Typefaces come from the machine (the fallbacks apply where one is missing): iA Writer Mono S,
+  iA Writer Quattro S, Adwaita Sans, Liberation Serif, Liberation Sans.
+
+  The wires are not placed by hand. The script at the end joins each control of the old page to the control
+  with the same data-k on the new page, and refuses to draw if one of them is missing.
+-->
+<style>
+  /* The Quattro S files all report the same weight, so the regular one is asked for by its own name. */
+  @font-face {
+    font-family: "Quattro Regular";
+    src: local("iAWriterQuattroS-Regular"), local("iA Writer Quattro S Regular");
+  }
+  :root {
+    --blush: #F3CFD6;
+    --bottle: #0F3B2E;
+    --leaf: #0A7D56;
+    --old-grey: #C8C6C3;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1280px; height: 640px; overflow: hidden; }
+  body {
+    position: relative;
+    background: var(--blush);
+    color: var(--bottle);
+    font-family: "Quattro Regular", "iA Writer Quattro S", "Noto Sans", sans-serif;
+  }
+
+  /* Header: the two columns of the pages below, with the last lines on one baseline */
+  .head {
+    position: absolute; left: 56px; top: 38px; width: 1168px;
+    display: grid; grid-template-columns: 728px 1fr; align-items: last baseline;
+  }
+  /* The slash has air on its left: the name is pulled back so that it lines up with the text below it. */
+  .name {
+    margin-left: -4px;
+    font: 700 64px/1 "iA Writer Mono S", "Liberation Mono", monospace;
+    letter-spacing: -0.03em;
+  }
+  .where { font-size: 19px; line-height: 28px; }
+  .what { position: absolute; left: 56px; top: 116px; font-size: 26px; line-height: 36px; }
+  .cap { position: absolute; top: 572px; font-size: 19px; line-height: 26px; }
+  .cap-old { left: 56px; }
+  .cap-new { left: 784px; }
+
+  /* The old page: nobody styled it */
+  .old {
+    position: absolute; left: 56px; top: 212px; width: 440px; height: 344px;
+    padding: 10px 16px;
+    background: var(--old-grey);
+    border: 1px solid #5E5C59;
+    font: 15px/20px "Liberation Serif", "Times New Roman", serif;
+    color: #000;
+  }
+  .old h2 { font: 700 22px/26px "Liberation Serif", "Times New Roman", serif; }
+  .old ul { margin: 3px 0 5px; padding-left: 24px; }
+  .old li { line-height: 21px; }
+  .old a { color: #0000EE; text-decoration: underline; }
+  .old hr { height: 2px; margin: 0 0 6px; border: 0; border-top: 1px solid #7B7976; border-bottom: 1px solid #fff; }
+  .old h3 { margin-bottom: 5px; font: 700 18px/22px "Liberation Serif", "Times New Roman", serif; }
+  .old table {
+    width: 100%; margin-bottom: 8px;
+    border-collapse: separate; border-spacing: 1px;
+    border: 2px solid; border-color: #fff #6B6B6B #6B6B6B #fff;
+  }
+  .old th, .old td {
+    padding: 0 6px; line-height: 20px; text-align: left;
+    border: 1px solid; border-color: #6B6B6B #fff #fff #6B6B6B;
+  }
+  .old .num { text-align: right; }
+  .old p { margin-bottom: 6px; line-height: 24px; }
+  .old p:last-child { margin-bottom: 0; }
+  .old input {
+    width: 150px; height: 22px; padding: 0 3px; vertical-align: middle;
+    font: inherit; background: #fff;
+    border: 2px solid; border-color: #6B6B6B #fff #fff #6B6B6B; border-radius: 0;
+  }
+  .old button {
+    padding: 3px 12px;
+    font: 13px/16px "Liberation Sans", Arial, sans-serif; color: #000;
+    background: #D6D3CE;
+    border: 2px solid; border-color: #fff #4F4F4F #4F4F4F #fff; border-radius: 0;
+  }
+
+  /* The new page */
+  .new {
+    position: absolute; left: 784px; top: 212px; width: 440px; height: 344px;
+    display: grid; grid-template-columns: 172px 1fr;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 20px 40px -22px rgba(15, 59, 46, .55);
+    font: 14px/20px "Adwaita Sans", "Noto Sans", sans-serif;
+    color: #14261F;
+  }
+  .side {
+    display: flex; flex-direction: column;
+    padding: 16px 14px 14px 18px;
+    background: #EEF4F0;
+    border-right: 1px solid #DCE6DF;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; height: 22px; margin-bottom: 12px; font-weight: 700; }
+  .brand i { width: 18px; height: 18px; border-radius: 5px; background: var(--bottle); }
+  .side input {
+    width: 100%; height: 30px; margin-bottom: 8px; padding: 0 8px 0 28px;
+    font: 13px/1 "Adwaita Sans", "Noto Sans", sans-serif; color: #14261F;
+    border: 1px solid #C6D4CB; border-radius: 8px;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2354685E' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='4.2'/%3E%3Cpath d='M9.3 9.3 12.6 12.6'/%3E%3C/svg%3E") 8px center no-repeat;
+  }
+  .side input::placeholder { color: #54685E; opacity: 1; }
+  .side button {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; height: 32px; margin-bottom: 14px;
+    font: 600 13px/1 "Adwaita Sans", "Noto Sans", sans-serif; color: #fff;
+    background: var(--bottle);
+    border: 0; border-radius: 8px;
+  }
+  .side a {
+    display: flex; align-items: center;
+    height: 30px; margin-bottom: 2px; padding: 0 10px;
+    font-weight: 500; color: #2C4A3D;
+    border-radius: 8px;
+  }
+  .side a.on { font-weight: 600; color: var(--bottle); background: #D7E8DE; }
+  .side a.out { margin-top: 10px; color: #4F6459; }
+  .main { padding: 17px 20px; }
+  .main h3 { margin-bottom: 10px; font: 700 21px/26px "Adwaita Sans", "Noto Sans", sans-serif; letter-spacing: -0.01em; }
+  .rows { padding: 0; list-style: none; }
+  .rows li { display: grid; grid-template-columns: 1fr auto; padding: 12px 0; border-top: 1px solid #E4ECE7; }
+  .rows b { font-weight: 600; }
+  .rows span { grid-row: 2; font-size: 12px; line-height: 16px; color: #54685E; }
+  .rows em { grid-row: 1 / span 2; align-self: center; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* The wires. Leaf green is theirs alone: it marks a control that was found again. */
+  #wires { position: absolute; left: 0; top: 0; }
+  .wire { fill: none; stroke: var(--bottle); stroke-width: 3; stroke-linecap: round; }
+  .halo { fill: none; stroke: var(--blush); stroke-width: 11; }
+  .from { fill: var(--old-grey); stroke: var(--bottle); stroke-width: 2.5; }
+  .to { fill: var(--leaf); }
+  .tick { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+  <header class="head">
+    <h1 class="name">/ui-makeover</h1>
+    <p class="where">A skill for Claude Code<br>github.com/EpicB/ui-makeover</p>
+  </header>
+  <p class="what">A new look for your web app, page by page.<br>After each page, a check that no button, link or field was lost.</p>
+
+  <section class="old" aria-label="The orders page, before">
+    <h2>Acme Supplies</h2>
+    <ul>
+      <li><a data-k="link|Orders">Orders</a></li>
+      <li><a data-k="link|Customers">Customers</a></li>
+      <li><a data-k="link|Log out">Log out</a></li>
+    </ul>
+    <hr>
+    <h3>Orders</h3>
+    <table>
+      <tr><th>Order</th><th>Customer</th><th class="num">Total</th></tr>
+      <tr><td>1042</td><td>Harbor Co.</td><td class="num">318.00</td></tr>
+      <tr><td>1041</td><td>Nolan Ltd.</td><td class="num">92.50</td></tr>
+      <tr><td>1040</td><td>Pine &amp; Co.</td><td class="num">140.00</td></tr>
+      <tr><td>1039</td><td>Quay Bros.</td><td class="num">64.00</td></tr>
+    </table>
+    <p>Search orders: <input data-k="textbox|Search orders" aria-label="Search orders"></p>
+    <p><button data-k="button|New order">New order</button></p>
+  </section>
+
+  <section class="new" aria-label="The same page, after">
+    <nav class="side">
+      <div class="brand"><i></i>Acme Supplies</div>
+      <input data-k="textbox|Search orders" aria-label="Search orders" placeholder="Search orders">
+      <button data-k="button|New order">
+        <svg width="12" height="12" aria-hidden="true" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M6 1.5v9M1.5 6h9"/></svg>
+        New order
+      </button>
+      <a class="on" data-k="link|Orders">Orders</a>
+      <a data-k="link|Customers">Customers</a>
+      <a class="out" data-k="link|Log out">Log out</a>
+    </nav>
+    <div class="main">
+      <h3>Orders</h3>
+      <ul class="rows">
+        <li><b>Harbor Co.</b><span>Order 1042</span><em>318.00</em></li>
+        <li><b>Nolan Ltd.</b><span>Order 1041</span><em>92.50</em></li>
+        <li><b>Pine &amp; Co.</b><span>Order 1040</span><em>140.00</em></li>
+        <li><b>Quay Bros.</b><span>Order 1039</span><em>64.00</em></li>
+      </ul>
+    </div>
+  </section>
+
+  <p class="cap cap-old">Before: the orders page.</p>
+  <p class="cap cap-new">After: all <span id="n">5</span> controls still there.</p>
+
+  <svg id="wires" width="1280" height="640" aria-hidden="true"></svg>
+
+<script>
+  // Only system fonts are used, so the layout is final by the time this runs.
+  const old = document.querySelector('.old'), neu = document.querySelector('.new');
+  const L = old.getBoundingClientRect().right, R = neu.getBoundingClientRect().left;
+  const step = 34, r = 11, badge = 11;
+
+  // One wire per control of the old page, to a tick on the edge of the new page, level with the control
+  // that has the same key there.
+  const wires = [...old.querySelectorAll('[data-k]')].map(a => {
+    const k = a.dataset.k, b = neu.querySelector(`[data-k="${k}"]`);
+    if (!b) throw new Error('missing on the new page: ' + k);
+    const p = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+    return { k, x1: p.right + 10, y1: p.top + p.height / 2, x2: R, y2: q.top + q.height / 2 };
+  });
+  document.getElementById('n').textContent = wires.length;
+
+  // Lanes in the gap. Wires that go down take the left lanes (lowest start first), wires that go up take
+  // the right lanes (highest start first): two wires then cross at most once, and always at a right angle.
+  const down = wires.filter(w => w.y2 >= w.y1).sort((a, b) => b.y1 - a.y1);
+  const up = wires.filter(w => w.y2 < w.y1).sort((a, b) => a.y1 - b.y1);
+  const order = [...down, ...up], x0 = (L + R - badge) / 2 - (order.length - 1) / 2 * step;
+  order.forEach((w, i) => { w.x = x0 + i * step; });
+
+  // What the lane rule cannot repair stops the drawing: a wire with no room for its two corners, and a wire
+  // that leaves the old page at the height where a wire in a lane to its left arrives (the two would overlap).
+  for (const a of order) {
+    if (Math.abs(a.y2 - a.y1) < 2 * r) throw new Error('no room for the corners of: ' + a.k);
+    for (const b of order)
+      if (a.x < b.x && Math.abs(b.y1 - a.y2) < 16) throw new Error(`these two would overlap: ${a.k}, ${b.k}`);
+  }
+
+  const path = w => {
+    const s = Math.sign(w.y2 - w.y1);
+    return `M${w.x1 + 5} ${w.y1}H${w.x - r}Q${w.x} ${w.y1} ${w.x} ${w.y1 + s * r}` +
+           `V${w.y2 - s * r}Q${w.x} ${w.y2} ${w.x + r} ${w.y2}H${w.x2 - badge}`;
+  };
+  // Each wire lies on a wider stroke in the ground colour, so a crossing reads as over and under. That stroke
+  // is kept to the lanes, where the crossings are. The wires that go down are drawn last and pass over.
+  document.getElementById('wires').innerHTML =
+    `<clipPath id="lanes"><rect x="${x0 - step / 2}" y="0" width="${order.length * step}" height="640"/></clipPath>` +
+    [...up, ...down].map(w => `<path class="halo" clip-path="url(#lanes)" d="${path(w)}"/><path class="wire" d="${path(w)}"/>`).join('') +
+    order.map(w => `<circle class="from" cx="${w.x1}" cy="${w.y1}" r="4.5"/>` +
+                   `<circle class="to" cx="${w.x2}" cy="${w.y2}" r="${badge}"/>` +
+                   `<path class="tick" d="M${w.x2 - 5} ${w.y2 + .5}l3.5 3.6 6.6-7.7"/>`).join('');
+</script>
+</body>
+</html>
